@@ -8,33 +8,55 @@ on:
     branches: [ "master", "main" ]
 
 jobs:
-  build-binary:
-    name: Build Go Binaries & Release Archives
+  build-windows:
+    name: Build Windows Binary
+    runs-on: windows-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.26'
+
+      - name: Build Binary
+        run: |
+          mkdir dist
+          go build -ldflags="-s -w" -a -o dist/main.exe cmd/main/main.go
+
+      - name: Prepare Archive Folder
+        run: |
+          mkdir package
+          mkdir package/dbs
+          mkdir package/.bin
+          mkdir package/.bin/webp
+          copy dist\main.exe package\
+          copy .env.example package\.env
+
+      - name: Create Zip Archive
+        run: |
+          Compress-Archive -Path package\* -DestinationPath go-whatsapp-multidevice-rest-windows-amd64.zip
+
+      - name: Upload Binary Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: binary-windows-amd64
+          path: go-whatsapp-multidevice-rest-windows-amd64.zip
+
+  build-linux:
+    name: Build Linux Binary (${{ matrix.arch }})
     runs-on: ubuntu-latest
     strategy:
       matrix:
         include:
-          - os: windows
-            arch: amd64
-            goos: windows
+          - arch: amd64
             goarch: amd64
-            ext: .exe
-          - os: linux
-            arch: amd64
-            goos: linux
-            goarch: amd64
-            ext: ''
-          - os: linux
-            arch: arm64
-            goos: linux
+          - arch: arm64
             goarch: arm64
-            ext: ''
-          - os: linux
-            arch: armv7
-            goos: linux
+          - arch: armv7
             goarch: arm
             goarm: '7'
-            ext: ''
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -47,30 +69,30 @@ jobs:
       - name: Build Binary
         env:
           CGO_ENABLED: 0
-          GOOS: ${{ matrix.goos }}
+          GOOS: linux
           GOARCH: ${{ matrix.goarch }}
           GOARM: ${{ matrix.goarm }}
         run: |
           mkdir -p dist
-          go build -ldflags="-s -w" -a -o dist/main${{ matrix.ext }} cmd/main/main.go
+          go build -ldflags="-s -w" -a -o dist/main cmd/main/main.go
 
       - name: Prepare Archive Folder
         run: |
           mkdir -p package/dbs package/.bin/webp
-          cp dist/main* package/
+          cp dist/main package/
           cp .env.example package/.env
 
       - name: Create Zip Archive
         uses: vimtor/action-zip@v1
         with:
           files: package/
-          dest: go-whatsapp-multidevice-rest-${{ matrix.os }}-${{ matrix.arch }}.zip
+          dest: go-whatsapp-multidevice-rest-linux-${{ matrix.arch }}.zip
 
       - name: Upload Binary Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: binary-${{ matrix.os }}-${{ matrix.arch }}
-          path: go-whatsapp-multidevice-rest-${{ matrix.os }}-${{ matrix.arch }}.zip
+          name: binary-linux-${{ matrix.arch }}
+          path: go-whatsapp-multidevice-rest-linux-${{ matrix.arch }}.zip
 
   build-docker:
     name: Build & Push Docker Image
