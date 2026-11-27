@@ -1,0 +1,16 @@
+# Builder Image
+# ---------------------------------------------------
+FROM golang:1.26-alpine AS go-builder
+
+WORKDIR /usr/src/app
+
+COPY . ./
+RUN go mod download \
+    && CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -a -o main.exe cmd/main/main.go
+
+
+# Final Image
+# ---------------------------------------------------
+FROM alpine:latest
+WORKDIR /usr/src/app
+COPY --from=go-builder /usr/src/app/main.exe .
