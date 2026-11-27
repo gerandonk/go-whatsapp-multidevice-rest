@@ -52,7 +52,7 @@ docker run -d \
 
 #### **Using Pre-Build Binaries**
 
-1) Download Pre-Build Binaries from the [release page](https://github.com/dimaskiddo/go-whatsapp-multidevice-rest/releases)
+1) Download Pre-Build Binaries from the [release page](https://github.com/gerandonk/go-whatsapp-multidevice-rest/releases)
 
 2) Extract the zipped file
 
